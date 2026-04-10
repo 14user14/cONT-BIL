@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Administração Contábil</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,sans-serif;background:#f4f5f7;color:#1a1a1a;min-height:100vh;padding:1.5rem}
+  .app{max-width:960px;margin:0 auto}
+  h1{font-size:22px;font-weight:600;margin-bottom:4px}
+  .subtitle{font-size:13px;color:#666;margin-bottom:1.5rem}
+
+  /* CARDS RESUMO */
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:1.5rem}
+  .card{background:#fff;border-radius:12px;padding:1.1rem 1.25rem;border:1px solid #e8e8e8}
+  .card label{font-size:11px;color:#888;display:block;margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px}
+  .card .val{font-size:24px;font-weight:600}
+  .card.receita .val{color:#0d9e6e}
+  .card.despesa .val{color:#d94040}
+  .card.saldo .val{color:#1a1a1a}
+
+  /* FORMULÁRIO */
+  .form-card{background:#fff;border-radius:12px;border:1px solid #e8e8e8;padding:1.25rem;margin-bottom:1.5rem}
+  .form-card h2{font-size:14px;font-weight:600;color:#555;margin-bottom:1rem}
+  .form-row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+  .field{display:flex;flex-direction:column;gap:4px;flex:1;min-width:120px}
+  .field label{font-size:11px;color:#888;text-transform:uppercase;letter-spacing:.4px}
+  .field input,.field select{height:38px;padding:0 10px;border:1px solid #ddd;border-radius:8px;font-size:13px;background:#fafafa;color:#1a1a1a;outline:none;font-family:inherit}
+  .field input:focus,.field select:focus{border-color:#6c63ff;background:#fff}
+  .field.wide{flex:2}
+  .btn-add{height:38px;padding:0 20px;background:#6c63ff;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+  .btn-add:hover{background:#5a52d5}
+  .form-err{font-size:12px;color:#d94040;margin-top:8px;display:none}
+
+  /* TABELA */
+  .section{background:#fff;border-radius:12px;border:1px solid #e8e8e8;padding:1.25rem;margin-bottom:1.5rem}
+  .section-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:8px}
+  .section-header h2{font-size:14px;font-weight:600;color:#555}
+  .tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .search{height:32px;padding:0 12px;border:1px solid #ddd;border-radius:99px;font-size:12px;background:#fafafa;min-width:150px;outline:none;font-family:inherit}
+  .search:focus{border-color:#6c63ff}
+  .filtros{display:flex;gap:6px}
+  .filtro{height:30px;padding:0 12px;border:1px solid #ddd;border-radius:99px;background:transparent;font-size:12px;cursor:pointer;color:#666}
+  .filtro.active{background:#f0eeff;color:#6c63ff;border-color:#c4bfff}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  thead th{text-align:left;padding:7px 10px;color:#999;font-weight:500;border-bottom:1px solid #f0f0f0;font-size:11px;text-transform:uppercase;letter-spacing:.4px}
+  tbody tr{border-bottom:1px solid #f8f8f8;transition:background .15s}
+  tbody tr:last-child{border-bottom:none}
+  tbody tr:hover{background:#fafafa}
+  tbody td{padding:9px 10px;vertical-align:middle}
+  .badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:600}
+  .badge.receita{background:#e6f9f2;color:#0a7a54}
+  .badge.despesa{background:#fdeaea;color:#c03030}
+  .val-receita{color:#0d9e6e;font-weight:600}
+  .val-despesa{color:#d94040;font-weight:600}
+  .btn-del{background:none;border:none;cursor:pointer;color:#ccc;font-size:18px;line-height:1;padding:0 4px}
+  .btn-del:hover{color:#d94040}
+  .empty{text-align:center;padding:2rem;color:#aaa;font-size:13px}
+  .total-row td{font-weight:600;background:#f9f9f9;border-top:1px solid #eee}
+
+  /* GRÁFICO */
+  .chart-area{display:flex;align-items:flex-end;justify-content:center;gap:10px;height:160px;border-bottom:1px solid #eee;padding-bottom:0}
+  .bar-group{display:flex;flex-direction:column;align-items:center;gap:4px}
+  .bars-pair{display:flex;gap:4px;align-items:flex-end;height:140px}
+  .bar{width:20px;border-radius:4px 4px 0 0;min-height:3px;transition:height .4s}
+  .bar.r{background:#0d9e6e}
+  .bar.d{background:#d94040}
+  .bar-label{font-size:10px;color:#aaa;text-align:center}
+  .legend{display:flex;gap:16px;justify-content:center;margin-top:10px}
+  .leg-item{display:flex;align-items:center;gap:5px;font-size:11px;color:#888}
+  .leg-dot{width:10px;height:10px;border-radius:2px}
+  .export-btn{height:30px;padding:0 12px;border:1px solid #ddd;border-radius:8px;background:transparent;font-size:12px;cursor:pointer;color:#555}
+  .export-btn:hover{background:#f0f0f0}
+
+  @media(max-width:600px){
+    .cards{grid-template-columns:1fr}
+    .form-row{flex-direction:column}
+    .field{min-width:100%}
+    .section-header{flex-direction:column;align-items:flex-start}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px;margin-bottom:1.5rem">
+    <div>
+      <h1>Administração Contábil</h1>
+      <p class="subtitle" id="periodo-label"></p>
+    </div>
+    <button class="export-btn" onclick="exportCSV()">Exportar CSV</button>
+  </div>
+
+  <div class="cards">
+    <div class="card receita"><label>Total Receitas</label><div class="val" id="tot-rec">R$ 0,00</div></div>
+    <div class="card despesa"><label>Total Despesas</label><div class="val" id="tot-desp">R$ 0,00</div></div>
+    <div class="card saldo"><label>Saldo</label><div class="val" id="tot-saldo">R$ 0,00</div></div>
+  </div>
+
+  <div class="form-card">
+    <h2>Nova Transação</h2>
+    <div class="form-row">
+      <div class="field">
+        <label>Tipo</label>
+        <select id="f-tipo">
+          <option value="receita">Receita</option>
+          <option value="despesa">Despesa</option>
+        </select>
+      </div>
+      <div class="field wide">
+        <label>Descrição</label>
+        <input id="f-desc" placeholder="Ex: Salário, Aluguel, Conta de luz..." />
+      </div>
+      <div class="field">
+        <label>Categoria</label>
+        <select id="f-cat">
+          <option>Alimentação</option><option>Moradia</option><option>Transporte</option>
+          <option>Saúde</option><option>Educação</option><option>Lazer</option>
+          <option>Salário</option><option>Freelance</option><option>Investimento</option>
+          <option>Impostos</option><option>Seguros</option><option>Outros</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Valor (R$)</label>
+        <input id="f-val" type="number" min="0.01" step="0.01" placeholder="0,00" />
+      </div>
+      <div class="field">
+        <label>Data</label>
+        <input id="f-data" type="date" />
+      </div>
+      <button class="btn-add" onclick="addTx()">+ Adicionar</button>
+    </div>
+    <p class="form-err" id="form-err">Preencha todos os campos corretamente.</p>
+  </div>
+
+  <div class="section">
+    <div class="section-header">
+      <h2>Transações</h2>
+      <div class="tools">
+        <input class="search" id="busca" placeholder="Buscar transação..." oninput="render()" />
+        <select class="search" id="mes-filtro" onchange="render()" style="width:auto">
+          <option value="">Todos os meses</option>
+        </select>
+        <div class="filtros">
+          <button class="filtro active" onclick="setFiltro('todos',this)">Todos</button>
+          <button class="filtro" onclick="setFiltro('receita',this)">Receitas</button>
+          <button class="filtro" onclick="setFiltro('despesa',this)">Despesas</button>
+        </div>
+      </div>
+    </div>
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr>
+            <th>Data</th>
+            <th>Descrição</th>
+            <th>Categoria</th>
+            <th>Tipo</th>
+            <th style="text-align:right">Valor</th>
+            <th style="width:32px"></th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-header"><h2>Evolução Mensal</h2></div>
+    <div class="chart-area" id="chart-bars"></div>
+    <div class="legend">
+      <div class="leg-item"><div class="leg-dot" style="background:#0d9e6e"></div>Receitas</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#d94040"></div>Despesas</div>
+    </div>
+  </div>
+</div>
+
+<script>
+var txs = JSON.parse(localStorage.getItem('ctxs')||'[]');
+var filtro = 'todos';
+
+function save(){try{localStorage.setItem('ctxs',JSON.stringify(txs))}catch(e){}}
+
+function fmt(v){
+  return 'R$ ' + v.toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+}
+
+var today = new Date().toISOString().split('T')[0];
+document.getElementById('f-data').value = today;
+document.getElementById('periodo-label').textContent = new Date().toLocaleDateString('pt-BR',{year:'numeric',month:'long'});
+
+function addTx(){
+  var tipo = document.getElementById('f-tipo').value;
+  var desc = document.getElementById('f-desc').value.trim();
+  var cat  = document.getElementById('f-cat').value;
+  var val  = parseFloat(document.getElementById('f-val').value);
+  var data = document.getElementById('f-data').value;
+  var err  = document.getElementById('form-err');
+  if(!desc || !val || val <= 0 || !data){
+    err.style.display = 'block'; return;
+  }
+  err.style.display = 'none';
+  txs.unshift({id: Date.now(), tipo, desc, cat, val, data});
+  save();
+  document.getElementById('f-desc').value = '';
+  document.getElementById('f-val').value  = '';
+  document.getElementById('f-data').value = today;
+  render();
+}
+
+function delTx(id){
+  if(!confirm('Remover esta transação?')) return;
+  txs = txs.filter(function(t){return t.id !== id});
+  save(); render();
+}
+
+function setFiltro(f, btn){
+  filtro = f;
+  document.querySelectorAll('.filtro').forEach(function(b){b.classList.remove('active')});
+  btn.classList.add('active');
+  render();
+}
+
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function cap(s){return s.charAt(0).toUpperCase()+s.slice(1)}
+function fmtDate(d){var p=d.split('-');return p[2]+'/'+p[1]+'/'+p[0]}
+
+function updateMesFiltro(){
+  var meses = {};
+  txs.forEach(function(t){meses[t.data.substring(0,7)] = true});
+  var sel = document.getElementById('mes-filtro');
+  var cur = sel.value;
+  sel.innerHTML = '<option value="">Todos os meses</option>';
+  Object.keys(meses).sort().reverse().forEach(function(m){
+    var p = m.split('-');
+    var label = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'][parseInt(p[1],10)-1]+'/'+p[0];
+    sel.innerHTML += '<option value="'+m+'"'+(m===cur?' selected':'')+'>'+label+'</option>';
+  });
+}
+
+function render(){
+  updateMesFiltro();
+  var busca   = document.getElementById('busca').value.toLowerCase();
+  var mesFil  = document.getElementById('mes-filtro').value;
+  var lista   = txs.filter(function(t){
+    return (filtro === 'todos' || t.tipo === filtro)
+      && (t.desc.toLowerCase().includes(busca) || t.cat.toLowerCase().includes(busca))
+      && (!mesFil || t.data.startsWith(mesFil));
+  });
+
+  var rec = 0, desp = 0;
+  txs.forEach(function(t){if(t.tipo==='receita')rec+=t.val;else desp+=t.val});
+  document.getElementById('tot-rec').textContent  = fmt(rec);
+  document.getElementById('tot-desp').textContent = fmt(desp);
+  var saldo = rec - desp;
+  var salEl = document.getElementById('tot-saldo');
+  salEl.textContent  = (saldo<0?'-':'')+fmt(Math.abs(saldo));
+  salEl.style.color  = saldo >= 0 ? '#0d9e6e' : '#d94040';
+
+  var tb = document.getElementById('tbody');
+  if(lista.length === 0){
+    tb.innerHTML = '<tr><td colspan="6"><div class="empty">Nenhuma transação encontrada.</div></td></tr>';
+  } else {
+    var subRec = 0, subDesp = 0;
+    lista.forEach(function(t){if(t.tipo==='receita')subRec+=t.val;else subDesp+=t.val});
+    tb.innerHTML = lista.map(function(t){
+      return '<tr>'+
+        '<td style="color:#aaa;font-size:12px">'+fmtDate(t.data)+'</td>'+
+        '<td>'+esc(t.desc)+'</td>'+
+        '<td style="color:#999;font-size:12px">'+esc(t.cat)+'</td>'+
+        '<td><span class="badge '+t.tipo+'">'+cap(t.tipo)+'</span></td>'+
+        '<td style="text-align:right" class="val-'+t.tipo+'">'+fmt(t.val)+'</td>'+
+        '<td><button class="btn-del" onclick="delTx('+t.id+')" title="Remover">×</button></td>'+
+      '</tr>';
+    }).join('') +
+    '<tr class="total-row">'+
+      '<td colspan="3" style="font-size:12px;color:#888">Subtotal da seleção</td>'+
+      '<td></td>'+
+      '<td style="text-align:right;color:#0d9e6e">'+fmt(subRec)+'<br><span style="color:#d94040">'+fmt(subDesp)+'</span></td>'+
+      '<td></td>'+
+    '</tr>';
+  }
+  renderChart();
+}
+
+function renderChart(){
+  var meses = {};
+  txs.forEach(function(t){
+    var m = t.data.substring(0,7);
+    if(!meses[m]) meses[m] = {r:0,d:0};
+    if(t.tipo==='receita') meses[m].r += t.val; else meses[m].d += t.val;
+  });
+  var keys = Object.keys(meses).sort().slice(-8);
+  var chart = document.getElementById('chart-bars');
+  if(keys.length === 0){
+    chart.innerHTML = '<div class="empty" style="width:100%;padding:1rem 0">Adicione transações para ver o gráfico.</div>';
+    return;
+  }
+  var max = 0;
+  keys.forEach(function(k){max = Math.max(max, meses[k].r, meses[k].d)});
+  if(max===0) max = 1;
+  chart.innerHTML = keys.map(function(k){
+    var hr = Math.round((meses[k].r/max)*130);
+    var hd = Math.round((meses[k].d/max)*130);
+    var p  = k.split('-');
+    var lbl= ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'][parseInt(p[1],10)-1]+'/'+p[0].slice(2);
+    return '<div class="bar-group">'+
+      '<div class="bars-pair">'+
+        '<div class="bar r" style="height:'+hr+'px" title="Receitas '+lbl+': '+fmt(meses[k].r)+'"></div>'+
+        '<div class="bar d" style="height:'+hd+'px" title="Despesas '+lbl+': '+fmt(meses[k].d)+'"></div>'+
+      '</div>'+
+      '<span class="bar-label">'+lbl+'</span>'+
+    '</div>';
+  }).join('');
+}
+
+function exportCSV(){
+  var header = 'Data,Descrição,Categoria,Tipo,Valor\n';
+  var rows = txs.map(function(t){
+    return fmtDate(t.data)+',"'+t.desc+'","'+t.cat+'",'+cap(t.tipo)+','+t.val.toFixed(2);
+  }).join('\n');
+  var blob = new Blob(['\uFEFF'+header+rows],{type:'text/csv;charset=utf-8;'});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'transacoes_'+today+'.csv';
+  a.click();
+}
+
+render();
+</script>
+</body>
+</html>
